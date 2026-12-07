@@ -48,12 +48,11 @@ PCAP files are not committed (they contain plaintext HTTP inside the tunnel).
 | screenshots/02-wireguard-tunnel-active | Active tunnel with handshake |
 | screenshots/03-nextcloud-login | Nextcloud over the tunnel |
 | screenshots/04-nextcloud-travel-folder | Five uploaded sample photos |
-| screenshots/05-wireshark-encrypted-list | UDP/51820 WireGuard packets only |
-| screenshots/06-wireshark-encrypted-packet | Encrypted payload |
-| screenshots/07-wireshark-decrypted-http | HTTP PUT/201 seen inside tunnel on wg0 |
-| screenshots/08-tunnel-off-fail | Server unreachable without VPN |
-| screenshots/09-ping | Ping to 10.0.0.1 |
-| screenshots/10-wg-show | Server peer and handshake |
+| screenshots/05-wireshark-encrypted.jpg | UDP/51820 WireGuard packets, encrypted payload |
+| screenshots/06-wireshark-decrypted.jpg | HTTP PUT/201 seen inside the tunnel on wg0 |
+| screenshots/07-tunnel-off-fail.jpeg | Server unreachable without VPN |
+| screenshots/08-ping.jpeg | Ping to 10.0.0.1 |
+| screenshots/09-wg-show.jpeg | Server peer and handshake |
 
 ## Troubleshooting
 - UTM **Shared Network**: plain UDP reached the VM but WireGuard packets did not. Switching to **Emulated VLAN** with explicit port forwards fixed it.
