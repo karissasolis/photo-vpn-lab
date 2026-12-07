@@ -1,0 +1,4 @@
+*.pcap
+*.conf
+*private*
+.env
