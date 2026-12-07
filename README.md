@@ -1,21 +1,68 @@
-# Photo VPN Lab
+# Private Photo Server over WireGuard
 
-Private, self-hosted photo server (Nextcloud) reachable only through a WireGuard VPN tunnel, built on AWS EC2. Final project for Computer Networks.
+A self-hosted photo server (Nextcloud in Docker) that is reachable only through a WireGuard VPN. Built as a solo computer-networks final project.
 
 ## Overview
-This project hosts a personal photo gallery on a cloud server and makes it
-reachable only through an encrypted WireGuard VPN. The photo service is not
-exposed to the public internet. Only the VPN port (UDP 51820) and SSH are open.
+Photographers often store large image files on third-party cloud services. This project hosts a private Nextcloud instance on an Ubuntu VM and exposes it only on the WireGuard tunnel address, so it cannot be reached without the VPN.
 
-## Why it matters
-- Keeps personal photos off third-party cloud services.
-- Protects traffic on untrusted networks (public Wi-Fi at airports, hotels, cafes).
-- Shows core networking concepts: subnetting, tunneling, NAT, firewalls, and packet analysis.
+Originally planned for AWS EC2; after AWS Academy access ended, the server was moved to a local Ubuntu VM in UTM on a Mac.
 
 ## Topology
-| Device | Role | Address |
-|---|---|---|
-| AWS EC2 Ubuntu (t3.small) | WireGuard server + Nextcloud (Docker) | Public IP / 10.0.0.1 |
-| Mac laptop | WireGuard client, browser, Wireshark | 10.0.0.2 |
+| Item | Value |
+|---|---|
+| Client | MacBook, WireGuard app, tunnel IP 10.0.0.2 |
+| Server | Ubuntu VM in UTM (Emulated VLAN), tunnel IP 10.0.0.1 |
+| VM LAN address | 10.0.2.15 (UTM Emulated VLAN) |
+| Tunnel subnet | 10.0.0.0/24 |
+| Nextcloud | http://10.0.0.1:8080 (VPN address only) |
+| WireGuard port | UDP 51820 |
 
-Tunnel subnet: 10.0.0.0/24. WireGuard: UDP 51820. Nextcloud: 10.0.0.1:8080 (VPN only).
+UTM port forwards: UDP host 51820 -> guest 51820; TCP host 2222 -> guest 22.
+Client endpoint: `127.0.0.1:51820`.
+
+Flow: Mac (WireGuard) -> 127.0.0.1:51820 -> UTM forward -> VM wg0 (10.0.0.1) -> Nextcloud :8080.
+
+## Setup
+1. Create the UTM VM (Ubuntu), set network mode to **Emulated VLAN**, add the port forwards above.
+2. Copy and run the setup script:
+
+scp -P 2222 scripts/setup-server.sh ubuntu@127.0.0.1:~
+ssh -p 2222 ubuntu@127.0.0.1
+sudo bash setup-server.sh
+
+3. Fill in `configs/*.example` with your own keys and import the client config into the WireGuard app.
+4. Start Nextcloud: `docker compose up -d` (see `docker-compose.yml`).
+5. With the tunnel active, open http://10.0.0.1:8080.
+
+## Packet capture
+
+sudo bash scripts/capture.sh # on the VM, upload a photo during the 60 s
+scp -P 2222 "ubuntu@127.0.0.1:/tmp/*.pcap" captures/
+
+PCAP files are not committed (they contain plaintext HTTP inside the tunnel).
+
+## Evidence
+| File | Shows |
+|---|---|
+| screenshots/01-utm-network-settings | UTM Emulated VLAN and port forwards |
+| screenshots/02-wireguard-tunnel-active | Active tunnel with handshake |
+| screenshots/03-nextcloud-login | Nextcloud over the tunnel |
+| screenshots/04-nextcloud-travel-folder | Five uploaded sample photos |
+| screenshots/05-wireshark-encrypted-list | UDP/51820 WireGuard packets only |
+| screenshots/06-wireshark-encrypted-packet | Encrypted payload |
+| screenshots/07-wireshark-decrypted-http | HTTP PUT/201 seen inside tunnel on wg0 |
+| screenshots/08-tunnel-off-fail | Server unreachable without VPN |
+| screenshots/09-ping | Ping to 10.0.0.1 |
+| screenshots/10-wg-show | Server peer and handshake |
+
+## Troubleshooting
+- UTM **Shared Network**: plain UDP reached the VM but WireGuard packets did not. Switching to **Emulated VLAN** with explicit port forwards fixed it.
+- `zsh: no matches found` on `scp`: quote the remote path, `"ubuntu@127.0.0.1:/tmp/*.pcap"`.
+- `capture.sh: No such file`: the script must exist on the VM, not just the Mac.
+
+## Limitations
+- Nextcloud uses HTTP inside the tunnel; the tunnel provides the encryption.
+- Single client, local lab only.
+
+## Security
+No private keys, real configs, PCAPs, or credentials are committed (see `.gitignore`).
