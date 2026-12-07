@@ -41,6 +41,9 @@ scp -P 2222 "ubuntu@127.0.0.1:/tmp/*.pcap" captures/
 
 PCAP files are not committed (they contain plaintext HTTP inside the tunnel).
 
+## Network Architecture
+![Flow diagram](docs/flow-diagram.png)
+
 ## Evidence
 | File | Shows |
 |---|---|
